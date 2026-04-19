@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Excel Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 50px; text-align: center; }
+        .container { max-width: 800px; margin: auto; }
+        canvas { margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Excel to Chart</h1>
+        <input type="file" id="fileInput" accept=".xlsx, .xls" />
+        <button onclick="uploadFile()">Generate Chart</button>
+        
+        <canvas id="myChart"></canvas>
+    </div>
+
+    <script>
+        let myChart;
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput.files.length === 0) return alert("Please select a file!");
+
+            const formData = new FormData();
+            formData.append('excelFile', fileInput.files[0]);
+
+            // --- Part 3: Integration (Connecting to Backend) ---
+            const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+            renderChart(result.data);
+        }
+
+        function renderChart(jsonData) {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            
+            // NOTE: This assumes your Excel has headers "Label" and "Value"
+            const labels = jsonData.map(row => row.Label);
+            const values = jsonData.map(row => row.Value);
+
+            if (myChart) myChart.destroy(); // Clear old chart if it exists
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Data from Excel',
+                        data: values,
+                        backgroundColor: 'rgba(54, 162, 235, 0.6)'
+                    }]
+                }
+            });
+        }
+    </script>
+</body>
+</html>

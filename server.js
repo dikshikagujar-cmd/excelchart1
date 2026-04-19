@@ -1,0 +1,36 @@
+const express = require('express');
+const multer = require('multer');
+const xlsx = require('xlsx');
+const cors = require('cors');
+const path = require('path');
+
+const app = express();
+const upload = multer({ dest: 'uploads/' }); // Files will land in this folder
+
+app.use(cors());
+app.use(express.static('public')); // This serves your HTML file automatically
+
+// The "Route" - This is where the frontend sends the file
+app.post('/upload', upload.single('excelFile'), (req, res) => {
+    try {
+        // 1. Read the file from the uploads folder
+        const workbook = xlsx.readFile(req.file.path);
+        
+        // 2. Get the first sheet
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        
+        // 3. Convert sheet to JSON
+        const data = xlsx.utils.sheet_to_json(sheet);
+
+        // 4. Send the data back to the browser
+        res.json({ data });
+    } catch (error) {
+        res.status(500).json({ error: "Failed to process the Excel file." });
+    }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`✅ Server is running! View it at: http://localhost:${PORT}`);
+});
