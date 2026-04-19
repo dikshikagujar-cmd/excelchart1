@@ -1,65 +1,36 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Excel Visualizer</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { font-family: sans-serif; padding: 50px; text-align: center; }
-        .container { max-width: 800px; margin: auto; }
-        canvas { margin-top: 30px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>Excel to Chart</h1>
-        <input type="file" id="fileInput" accept=".xlsx, .xls" />
-        <button onclick="uploadFile()">Generate Chart</button>
-        
-        <canvas id="myChart"></canvas>
-    </div>
+function renderChart(jsonData) {
+    const ctx = document.getElementById('myChart').getContext('2d');
 
-    <script>
-        let myChart;
+    if (jsonData.length === 0) return alert("Excel file is empty!");
 
-        async function uploadFile() {
-            const fileInput = document.getElementById('fileInput');
-            if (fileInput.files.length === 0) return alert("Please select a file!");
+    // 1. Get the keys (column headers) automatically
+    const columns = Object.keys(jsonData[0]); 
+    const firstCol = columns[0]; // Usually the name/label
+    const secondCol = columns[1]; // Usually the number/value
 
-            const formData = new FormData();
-            formData.append('excelFile', fileInput.files[0]);
+    // 2. Map the data using these dynamic keys
+    const labels = jsonData.map(row => row[firstCol]);
+    const values = jsonData.map(row => row[secondCol]);
 
-            // --- Part 3: Integration (Connecting to Backend) ---
-            const response = await fetch('/upload', {
-                method: 'POST',
-                body: formData
-            });
+    if (myChart) myChart.destroy();
 
-            const result = await response.json();
-            renderChart(result.data);
+    myChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: `Data: ${secondCol} vs ${firstCol}`, // Auto-names the legend
+                data: values,
+                backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true }
+            }
         }
-
-        function renderChart(jsonData) {
-            const ctx = document.getElementById('myChart').getContext('2d');
-            
-            // NOTE: This assumes your Excel has headers "Label" and "Value"
-            const labels = jsonData.map(row => row.Label);
-            const values = jsonData.map(row => row.Value);
-
-            if (myChart) myChart.destroy(); // Clear old chart if it exists
-
-            myChart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Data from Excel',
-                        data: values,
-                        backgroundColor: 'rgba(54, 162, 235, 0.6)'
-                    }]
-                }
-            });
-        }
-    </script>
-</body>
-</html>
+    });
+}
